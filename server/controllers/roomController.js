@@ -24,7 +24,8 @@ exports.getRooms = async (req, res) => {
       query.amenities = { $all: amenitiesList };
     }
 
-    const rooms = await Room.find(query).populate('landlord', 'name');
+    // Use .lean() to improve performance for read-only query
+    const rooms = await Room.find(query).populate('landlord', 'name').lean();
 
     res.status(200).json({
       success: true,
@@ -142,7 +143,8 @@ exports.deleteRoom = async (req, res) => {
 // @access  Private/Landlord
 exports.getMyRooms = async (req, res) => {
     try {
-      const rooms = await Room.find({ landlord: req.user.id });
+      // Use .lean() for faster read-only access
+      const rooms = await Room.find({ landlord: req.user.id }).lean();
 
       res.status(200).json({
         success: true,
