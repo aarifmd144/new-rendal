@@ -1,0 +1,33 @@
+const mongoose = require('mongoose');
+
+const bookingSchema = new mongoose.Schema({
+  room: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'Room',
+    required: true,
+  },
+  tenant: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'User',
+    required: true,
+  },
+  landlord: {
+    type: mongoose.Schema.ObjectId,
+    ref: 'User',
+    required: true,
+  },
+  status: {
+    type: String,
+    enum: ['pending', 'approved', 'rejected', 'cancelled'],
+    default: 'pending',
+  },
+  message: {
+    type: String,
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+});
+
+module.exports = mongoose.model('Booking', bookingSchema);

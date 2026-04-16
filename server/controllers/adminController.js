@@ -1,0 +1,95 @@
+const User = require('../models/User');
+const Room = require('../models/Room');
+const Booking = require('../models/Booking');
+
+// @desc    Get all users
+// @route   GET /api/admin/users
+// @access  Private/Admin
+exports.getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find({ role: { $ne: 'admin' } });
+    res.status(200).json({ success: true, data: users });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Suspend/Unsuspend user
+// @route   PUT /api/admin/users/:id/suspend
+// @access  Private/Admin
+exports.toggleUserSuspension = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    user.isSuspended = !user.isSuspended;
+    await user.save();
+
+    res.status(200).json({ success: true, data: user });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get all rooms (including unapproved)
+// @route   GET /api/admin/rooms
+// @access  Private/Admin
+exports.getAllRooms = async (req, res) => {
+    try {
+      const rooms = await Room.find().populate('landlord', 'name');
+      res.status(200).json({ success: true, data: rooms });
+    } catch (error) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  };
+
+// @desc    Approve/Reject room listing
+// @route   PUT /api/admin/rooms/:id/approve
+// @access  Private/Admin
+exports.toggleRoomApproval = async (req, res) => {
+  try {
+    const { isApproved } = req.body;
+    const room = await Room.findByIdAndUpdate(
+      req.params.id,
+      { isApproved },
+      { new: true }
+    );
+
+    if (!room) {
+      return res.status(404).json({ success: false, message: 'Room not found' });
+    }
+
+    res.status(200).json({ success: true, data: room });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Get system analytics
+// @route   GET /api/admin/analytics
+// @access  Private/Admin
+exports.getAnalytics = async (req, res) => {
+  try {
+    const userCount = await User.countDocuments();
+    const roomCount = await Room.countDocuments();
+    const bookingCount = await Booking.countDocuments();
+
+    // Total earnings (simplified: sum of approved booking room prices)
+    const approvedBookings = await Booking.find({ status: 'approved' }).populate('room');
+    const totalEarnings = approvedBookings.reduce((acc, booking) => acc + (booking.room?.price || 0), 0);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        users: userCount,
+        rooms: roomCount,
+        bookings: bookingCount,
+        earnings: totalEarnings
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
