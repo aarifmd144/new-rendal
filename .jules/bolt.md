@@ -1,0 +1,3 @@
+## 2026-04-17 - [Admin Analytics Optimization]
+**Learning:** Using in-memory calculations (like .reduce() on populated documents) for analytics is an anti-pattern that leads to O(N) performance degradation in both time and memory. Aggregation pipelines are significantly more efficient for these use cases. Additionally, sequential independent queries should always be parallelized with Promise.all to minimize latency.
+**Action:** Always check for .reduce() or O(N) processing after large data fetches. Prefer MongoDB aggregation pipelines for server-side calculations and use Promise.all for independent I/O tasks.
