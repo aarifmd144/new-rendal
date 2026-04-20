@@ -1,0 +1,3 @@
+## 2025-05-15 - [Optimize Admin Analytics]
+**Learning:** In-memory calculations (like using `.reduce()` after `.populate()`) can lead to high memory consumption and latency as the dataset grows. MongoDB aggregation pipelines are significantly more efficient for server-side calculations as they minimize data transfer and leverage database-level optimizations. Additionally, parallelizing independent database queries using `Promise.all` can noticeably reduce API response times.
+**Action:** Always prefer MongoDB aggregation for analytics and use `Promise.all` for concurrent data fetching in controller methods.
