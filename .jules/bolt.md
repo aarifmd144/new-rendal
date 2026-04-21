@@ -1,0 +1,3 @@
+## 2025-05-22 - [Optimizing Read-Only Queries and Analytics]
+**Learning:** Using `.lean()` on Mongoose queries significantly reduces overhead by skipping document hydration when only plain objects are needed. For analytics, offloading calculations to MongoDB via aggregation pipelines and using `Promise.all` for independent counts provides a substantial performance boost compared to in-memory processing.
+**Action:** Always prefer `.lean()` for GET endpoints and aggregation pipelines for server-side calculations. Ensure indexes match the query type (e.g., standard index for regex, text index for $text).
