@@ -24,7 +24,9 @@ exports.getRooms = async (req, res) => {
       query.amenities = { $all: amenitiesList };
     }
 
-    const rooms = await Room.find(query).populate('landlord', 'name');
+    // ⚡ Bolt Optimization: Use .lean() for read-only query to improve performance
+    // by bypassing Mongoose document hydration.
+    const rooms = await Room.find(query).populate('landlord', 'name').lean();
 
     res.status(200).json({
       success: true,
@@ -41,7 +43,9 @@ exports.getRooms = async (req, res) => {
 // @access  Public
 exports.getRoom = async (req, res) => {
   try {
-    const room = await Room.findById(req.params.id).populate('landlord', 'name email');
+    // ⚡ Bolt Optimization: Use .lean() for read-only query to improve performance
+    // by bypassing Mongoose document hydration.
+    const room = await Room.findById(req.params.id).populate('landlord', 'name email').lean();
 
     if (!room) {
       return res.status(404).json({ success: false, message: 'Room not found' });
@@ -142,7 +146,9 @@ exports.deleteRoom = async (req, res) => {
 // @access  Private/Landlord
 exports.getMyRooms = async (req, res) => {
     try {
-      const rooms = await Room.find({ landlord: req.user.id });
+      // ⚡ Bolt Optimization: Use .lean() for read-only query to improve performance
+      // by bypassing Mongoose document hydration.
+      const rooms = await Room.find({ landlord: req.user.id }).lean();
 
       res.status(200).json({
         success: true,
