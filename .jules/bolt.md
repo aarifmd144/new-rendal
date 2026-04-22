@@ -1,0 +1,3 @@
+## 2025-05-15 - [Database Optimization: Aggregation and Lean Queries]
+**Learning:** For analytical endpoints like `getAnalytics`, performing calculations in-memory by fetching and populating large datasets is a major performance bottleneck and risk for OOM errors. Additionally, Mongoose document hydration adds unnecessary overhead for read-only API responses.
+**Action:** Always prefer MongoDB aggregation pipelines for server-side calculations (sum, avg, count) and use `.lean()` for all read-only queries that don't require Mongoose instance methods. Parallelize independent database operations using `Promise.all` to minimize response latency.
