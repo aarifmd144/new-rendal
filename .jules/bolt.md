@@ -1,0 +1,3 @@
+## 2025-05-15 - [Optimize Admin Analytics and Read-Only Queries]
+**Learning:** Replacing manual array reduction with MongoDB aggregation pipelines significantly improves performance by moving calculations to the database layer. Additionally, using `.lean()` for read-only queries reduces memory usage and CPU overhead by skipping Mongoose document hydration. Using `Promise.all` for independent database queries reduces overall request latency.
+**Action:** Always prefer MongoDB aggregation for analytics and use `.lean()` for read-only API endpoints. Use `Promise.all` when multiple independent queries are needed.
