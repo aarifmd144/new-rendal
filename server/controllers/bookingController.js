@@ -39,9 +39,11 @@ exports.createBooking = async (req, res) => {
 // @access  Private/Tenant
 exports.getMyBookings = async (req, res) => {
   try {
+    // Optimization: Using .lean() to improve query performance for booking lists
     const bookings = await Booking.find({ tenant: req.user.id })
       .populate('room')
-      .populate('landlord', 'name email');
+      .populate('landlord', 'name email')
+      .lean();
 
     res.status(200).json({
       success: true,
@@ -58,9 +60,11 @@ exports.getMyBookings = async (req, res) => {
 // @access  Private/Landlord
 exports.getBookingRequests = async (req, res) => {
   try {
+    // Optimization: Using .lean() for read-only landlord requests
     const bookings = await Booking.find({ landlord: req.user.id })
       .populate('room')
-      .populate('tenant', 'name email');
+      .populate('tenant', 'name email')
+      .lean();
 
     res.status(200).json({
       success: true,
