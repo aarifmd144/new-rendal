@@ -24,7 +24,8 @@ exports.getRooms = async (req, res) => {
       query.amenities = { $all: amenitiesList };
     }
 
-    const rooms = await Room.find(query).populate('landlord', 'name');
+    // Optimization: Using .lean() to return plain JS objects for read-only query
+    const rooms = await Room.find(query).populate('landlord', 'name').lean();
 
     res.status(200).json({
       success: true,
@@ -41,7 +42,8 @@ exports.getRooms = async (req, res) => {
 // @access  Public
 exports.getRoom = async (req, res) => {
   try {
-    const room = await Room.findById(req.params.id).populate('landlord', 'name email');
+    // Optimization: Using .lean() to bypass document hydration
+    const room = await Room.findById(req.params.id).populate('landlord', 'name email').lean();
 
     if (!room) {
       return res.status(404).json({ success: false, message: 'Room not found' });
@@ -142,7 +144,8 @@ exports.deleteRoom = async (req, res) => {
 // @access  Private/Landlord
 exports.getMyRooms = async (req, res) => {
     try {
-      const rooms = await Room.find({ landlord: req.user.id });
+      // Optimization: Using .lean() for read-only dashboard data
+      const rooms = await Room.find({ landlord: req.user.id }).lean();
 
       res.status(200).json({
         success: true,
