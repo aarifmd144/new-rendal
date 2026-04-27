@@ -30,4 +30,10 @@ const bookingSchema = new mongoose.Schema({
   },
 });
 
+// Optimization: Add indexes to frequently queried fields for better performance
+bookingSchema.index({ room: 1 });
+bookingSchema.index({ tenant: 1 });
+bookingSchema.index({ landlord: 1 });
+bookingSchema.index({ status: 1 });
+
 module.exports = mongoose.model('Booking', bookingSchema);
