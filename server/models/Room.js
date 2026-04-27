@@ -46,4 +46,10 @@ const roomSchema = new mongoose.Schema({
   },
 });
 
+// Optimization: Add indexes to frequently queried fields for better performance
+roomSchema.index({ landlord: 1 });
+roomSchema.index({ isApproved: 1 });
+roomSchema.index({ location: 1 }); // Supports filtering by location
+roomSchema.index({ price: 1 });    // Supports range filtering by price
+
 module.exports = mongoose.model('Room', roomSchema);
