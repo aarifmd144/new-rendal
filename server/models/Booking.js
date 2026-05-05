@@ -30,4 +30,7 @@ const bookingSchema = new mongoose.Schema({
   },
 });
 
+// ⚡ Optimization: Add index to 'status' field to accelerate analytics aggregation and status-based filtering
+bookingSchema.index({ status: 1 });
+
 module.exports = mongoose.model('Booking', bookingSchema);
