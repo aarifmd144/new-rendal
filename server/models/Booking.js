@@ -30,4 +30,7 @@ const bookingSchema = new mongoose.Schema({
   },
 });
 
+// BOLT OPTIMIZATION: Index on status for faster analytics aggregation and filtering
+bookingSchema.index({ status: 1 });
+
 module.exports = mongoose.model('Booking', bookingSchema);

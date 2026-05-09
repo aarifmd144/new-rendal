@@ -72,13 +72,35 @@ exports.toggleRoomApproval = async (req, res) => {
 // @access  Private/Admin
 exports.getAnalytics = async (req, res) => {
   try {
-    const userCount = await User.countDocuments();
-    const roomCount = await Room.countDocuments();
-    const bookingCount = await Booking.countDocuments();
+    // BOLT OPTIMIZATION: Use Promise.all to fetch counts concurrently
+    const [userCount, roomCount, bookingCount] = await Promise.all([
+      User.countDocuments(),
+      Room.countDocuments(),
+      Booking.countDocuments(),
+    ]);
 
-    // Total earnings (simplified: sum of approved booking room prices)
-    const approvedBookings = await Booking.find({ status: 'approved' }).populate('room');
-    const totalEarnings = approvedBookings.reduce((acc, booking) => acc + (booking.room?.price || 0), 0);
+    // BOLT OPTIMIZATION: Use MongoDB aggregation to calculate earnings server-side
+    // This avoids fetching all approved bookings and room details into application memory
+    const earningsResult = await Booking.aggregate([
+      { $match: { status: 'approved' } },
+      {
+        $lookup: {
+          from: 'rooms', // Mongoose collection name for Room model
+          localField: 'room',
+          foreignField: '_id',
+          as: 'roomDetails',
+        },
+      },
+      { $unwind: '$roomDetails' },
+      {
+        $group: {
+          _id: null,
+          totalEarnings: { $sum: '$roomDetails.price' },
+        },
+      },
+    ]);
+
+    const totalEarnings = earningsResult.length > 0 ? earningsResult[0].totalEarnings : 0;
 
     res.status(200).json({
       success: true,
