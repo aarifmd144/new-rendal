@@ -46,4 +46,7 @@ const roomSchema = new mongoose.Schema({
   },
 });
 
+// Index for performance on approved listings
+roomSchema.index({ isApproved: 1 });
+
 module.exports = mongoose.model('Room', roomSchema);
