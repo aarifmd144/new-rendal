@@ -24,7 +24,7 @@ exports.getRooms = async (req, res) => {
       query.amenities = { $all: amenitiesList };
     }
 
-    const rooms = await Room.find(query).populate('landlord', 'name');
+    const rooms = await Room.find(query).populate('landlord', 'name').lean();
 
     res.status(200).json({
       success: true,
