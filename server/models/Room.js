@@ -34,6 +34,7 @@ const roomSchema = new mongoose.Schema({
   isApproved: {
     type: Boolean,
     default: false,
+    index: true, // Optimized for frequent filtering of approved rooms
   },
   status: {
     type: String,

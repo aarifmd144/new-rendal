@@ -20,6 +20,7 @@ const bookingSchema = new mongoose.Schema({
     type: String,
     enum: ['pending', 'approved', 'rejected', 'cancelled'],
     default: 'pending',
+    index: true, // Optimized for analytics aggregation and status-based filtering
   },
   message: {
     type: String,
