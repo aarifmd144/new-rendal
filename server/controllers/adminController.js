@@ -72,13 +72,35 @@ exports.toggleRoomApproval = async (req, res) => {
 // @access  Private/Admin
 exports.getAnalytics = async (req, res) => {
   try {
-    const userCount = await User.countDocuments();
-    const roomCount = await Room.countDocuments();
-    const bookingCount = await Booking.countDocuments();
+    // ⚡ Bolt: Execute count queries concurrently to reduce overall latency
+    const [userCount, roomCount, bookingCount] = await Promise.all([
+      User.countDocuments(),
+      Room.countDocuments(),
+      Booking.countDocuments(),
+    ]);
 
-    // Total earnings (simplified: sum of approved booking room prices)
-    const approvedBookings = await Booking.find({ status: 'approved' }).populate('room');
-    const totalEarnings = approvedBookings.reduce((acc, booking) => acc + (booking.room?.price || 0), 0);
+    // ⚡ Bolt: Offload earnings calculation to MongoDB aggregation pipeline.
+    // This is significantly more efficient than fetching all bookings into memory and reducing them in JS.
+    const earningsData = await Booking.aggregate([
+      { $match: { status: 'approved' } },
+      {
+        $lookup: {
+          from: 'rooms',
+          localField: 'room',
+          foreignField: '_id',
+          as: 'roomDetails',
+        },
+      },
+      { $unwind: '$roomDetails' },
+      {
+        $group: {
+          _id: null,
+          totalEarnings: { $sum: '$roomDetails.price' },
+        },
+      },
+    ]);
+
+    const totalEarnings = earningsData.length > 0 ? earningsData[0].totalEarnings : 0;
 
     res.status(200).json({
       success: true,
