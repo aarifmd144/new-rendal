@@ -7,7 +7,9 @@ const Booking = require('../models/Booking');
 // @access  Private/Admin
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find({ role: { $ne: 'admin' } });
+    // Optimization: Use .lean() to return plain JavaScript objects instead of Mongoose documents
+    // Reduces memory usage and CPU time by skipping document hydration and virtuals
+    const users = await User.find({ role: { $ne: 'admin' } }).lean();
     res.status(200).json({ success: true, data: users });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -38,7 +40,8 @@ exports.toggleUserSuspension = async (req, res) => {
 // @access  Private/Admin
 exports.getAllRooms = async (req, res) => {
     try {
-      const rooms = await Room.find().populate('landlord', 'name');
+      // Optimization: Use .lean() to bypass document hydration for read-only listings
+      const rooms = await Room.find().populate('landlord', 'name').lean();
       res.status(200).json({ success: true, data: rooms });
     } catch (error) {
       res.status(500).json({ success: false, message: error.message });
@@ -72,13 +75,35 @@ exports.toggleRoomApproval = async (req, res) => {
 // @access  Private/Admin
 exports.getAnalytics = async (req, res) => {
   try {
-    const userCount = await User.countDocuments();
-    const roomCount = await Room.countDocuments();
-    const bookingCount = await Booking.countDocuments();
+    // Optimization: Run counts and earnings aggregation concurrently using Promise.all
+    // Reduces total response time by parallelizing independent database queries
+    const [userCount, roomCount, bookingCount, earningsResult] = await Promise.all([
+      User.countDocuments(),
+      Room.countDocuments(),
+      Booking.countDocuments(),
+      // Optimization: Use MongoDB aggregation to calculate earnings directly in the database
+      // This avoids fetching all approved bookings and room details into application memory
+      Booking.aggregate([
+        { $match: { status: 'approved' } },
+        {
+          $lookup: {
+            from: 'rooms',
+            localField: 'room',
+            foreignField: '_id',
+            as: 'roomDetails'
+          }
+        },
+        { $unwind: '$roomDetails' },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: '$roomDetails.price' }
+          }
+        }
+      ])
+    ]);
 
-    // Total earnings (simplified: sum of approved booking room prices)
-    const approvedBookings = await Booking.find({ status: 'approved' }).populate('room');
-    const totalEarnings = approvedBookings.reduce((acc, booking) => acc + (booking.room?.price || 0), 0);
+    const totalEarnings = earningsResult.length > 0 ? earningsResult[0].total : 0;
 
     res.status(200).json({
       success: true,
