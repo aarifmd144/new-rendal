@@ -25,8 +25,10 @@ const Home = () => {
 
   useEffect(() => {
     fetchRooms();
-    if (user && user.role === 'tenant') {
-        fetchWishlist();
+    // ⚡ Optimization: derive initial wishlist from user object provided by AuthContext.
+    // AuthContext already calls /auth/me which populates the wishlist.
+    if (user && user.role === 'tenant' && user.wishlist) {
+      setWishlist(user.wishlist.map(r => typeof r === 'object' ? r._id : r));
     }
   }, [user]);
 
@@ -41,15 +43,6 @@ const Home = () => {
       setLoading(false);
     }
   };
-
-  const fetchWishlist = async () => {
-    try {
-        const res = await api.get('/auth/me');
-        setWishlist(res.data.data.wishlist.map(r => r._id));
-    } catch (error) {
-        console.error('Error fetching wishlist', error);
-    }
-  }
 
   const handleSearch = (e) => {
     e.preventDefault();
