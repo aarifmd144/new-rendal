@@ -1,0 +1,3 @@
+## 2026-05-21 - [Optimizing Database Queries and Aggregations]
+**Learning:** Fetching large collections into application memory for processing (e.g., manual reduction of populated documents) is a major bottleneck in Node.js/Mongoose applications. Offloading these calculations to MongoDB via aggregation pipelines ($match, $lookup, $group) significantly improves performance and reduces memory pressure on the application server. Additionally, Mongoose document hydration is expensive; using `.lean()` for read-only queries provides a measurable speed boost by skipping the creation of full Mongoose documents.
+**Action:** Always prefer MongoDB aggregation for analytics and use `.lean()` for all read-only API endpoints to bypass unnecessary hydration overhead.
