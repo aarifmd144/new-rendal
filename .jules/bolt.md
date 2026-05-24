@@ -1,0 +1,3 @@
+## 2026-05-24 - Optimized Admin Analytics and Read-only Queries
+**Learning:** The 'getAnalytics' function was a major bottleneck because it fetched and hydrated all approved booking documents and then populated their 'room' data just to calculate a total sum in memory. This would eventually cause OOM errors or extreme latency as the 'bookings' collection grows.
+**Action:** Use MongoDB aggregation pipelines ($match, $lookup, $group) to perform calculations on the database side and offload processing from the application server. Additionally, use '.lean()' for all read-only API endpoints to bypass unnecessary Mongoose document hydration.
