@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimizing Analytics and Read Operations
+**Learning:** Fetching large collections into application memory for manual processing (e.g., using .reduce() on populated documents) is a major performance bottleneck. Offloading calculations to MongoDB aggregation pipelines ($match, $lookup, $group) is significantly more efficient. Additionally, Mongoose document hydration is expensive for read-only routes; using .lean() noticeably reduces CPU and memory overhead.
+**Action:** Always prefer MongoDB aggregation for server-side calculations and apply .lean() to all read-only API endpoints that do not require Mongoose document methods or virtuals.
