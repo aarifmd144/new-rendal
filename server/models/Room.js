@@ -46,4 +46,7 @@ const roomSchema = new mongoose.Schema({
   },
 });
 
+// Index for optimized location searching
+roomSchema.index({ location: 1 });
+
 module.exports = mongoose.model('Room', roomSchema);
