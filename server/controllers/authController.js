@@ -99,7 +99,7 @@ exports.adminLogin = async (req, res) => {
 // @route   GET /api/auth/me
 // @access  Private
 exports.getMe = async (req, res) => {
-  const user = await User.findById(req.user.id).populate('wishlist');
+  const user = await User.findById(req.user.id).populate('wishlist').lean(); // Optimize for read-only
   res.status(200).json({
     success: true,
     data: user,
