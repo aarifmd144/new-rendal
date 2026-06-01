@@ -72,13 +72,35 @@ exports.toggleRoomApproval = async (req, res) => {
 // @access  Private/Admin
 exports.getAnalytics = async (req, res) => {
   try {
-    const userCount = await User.countDocuments();
-    const roomCount = await Room.countDocuments();
-    const bookingCount = await Booking.countDocuments();
+    // Concurrent count queries
+    const [userCount, roomCount, bookingCount] = await Promise.all([
+      User.countDocuments(),
+      Room.countDocuments(),
+      Booking.countDocuments(),
+    ]);
 
-    // Total earnings (simplified: sum of approved booking room prices)
-    const approvedBookings = await Booking.find({ status: 'approved' }).populate('room');
-    const totalEarnings = approvedBookings.reduce((acc, booking) => acc + (booking.room?.price || 0), 0);
+    // Total earnings calculation using MongoDB aggregation
+    // This is more efficient than fetching all approved bookings and summing in-memory
+    const earningsResult = await Booking.aggregate([
+      { $match: { status: 'approved' } },
+      {
+        $lookup: {
+          from: 'rooms', // Mongoose pluralizes 'Room' to 'rooms'
+          localField: 'room',
+          foreignField: '_id',
+          as: 'roomDetails',
+        },
+      },
+      { $unwind: '$roomDetails' },
+      {
+        $group: {
+          _id: null,
+          totalEarnings: { $sum: '$roomDetails.price' },
+        },
+      },
+    ]);
+
+    const totalEarnings = earningsResult.length > 0 ? earningsResult[0].totalEarnings : 0;
 
     res.status(200).json({
       success: true,
@@ -86,8 +108,8 @@ exports.getAnalytics = async (req, res) => {
         users: userCount,
         rooms: roomCount,
         bookings: bookingCount,
-        earnings: totalEarnings
-      }
+        earnings: totalEarnings,
+      },
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
