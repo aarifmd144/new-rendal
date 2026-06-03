@@ -46,4 +46,9 @@ const roomSchema = new mongoose.Schema({
   },
 });
 
+// Index for faster location-based search
+roomSchema.index({ location: 1 });
+// Index for common filter combinations
+roomSchema.index({ isApproved: 1, status: 1 });
+
 module.exports = mongoose.model('Room', roomSchema);
