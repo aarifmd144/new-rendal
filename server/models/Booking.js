@@ -30,4 +30,7 @@ const bookingSchema = new mongoose.Schema({
   },
 });
 
+// Index for optimizing analytics and status-based lookups
+bookingSchema.index({ status: 1 });
+
 module.exports = mongoose.model('Booking', bookingSchema);
