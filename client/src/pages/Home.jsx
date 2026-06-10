@@ -26,7 +26,12 @@ const Home = () => {
   useEffect(() => {
     fetchRooms();
     if (user && user.role === 'tenant') {
-        fetchWishlist();
+        // Optimization: Use wishlist from AuthContext if available to avoid redundant /auth/me call
+        if (user.wishlist) {
+            setWishlist(user.wishlist.map(r => typeof r === 'string' ? r : r._id));
+        } else {
+            fetchWishlist();
+        }
     }
   }, [user]);
 
