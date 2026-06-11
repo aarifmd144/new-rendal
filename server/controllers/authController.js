@@ -138,10 +138,11 @@ const sendTokenResponse = (user, statusCode, res) => {
     success: true,
     token,
     user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      wishlist: user.wishlist || []
     }
   });
 };
