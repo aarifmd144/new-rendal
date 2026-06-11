@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimized Analytics and Reduced Redundant API Calls
+**Learning:** Offloading calculations like earnings summation to a MongoDB aggregation pipeline is significantly faster than fetching and reducing documents in application memory. Using `.lean()` on read-only queries avoids the overhead of Mongoose document hydration. Additionally, including frequently accessed data (like user wishlist) in the authentication response eliminates unnecessary subsequent API calls.
+**Action:** Always prefer aggregation for cross-collection calculations and use `.lean()` for all read-only API endpoints. Ensure the initial auth payload contains essential user state to minimize network round-trips.
