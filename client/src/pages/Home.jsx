@@ -25,8 +25,13 @@ const Home = () => {
 
   useEffect(() => {
     fetchRooms();
-    if (user && user.role === 'tenant') {
-        fetchWishlist();
+    // Initialize wishlist from user object if available
+    // This avoids a redundant /api/auth/me call
+    if (user && user.role === 'tenant' && user.wishlist) {
+      // Map to IDs in case it's populated (though usually it's just IDs from sendTokenResponse)
+      setWishlist(user.wishlist.map(item => typeof item === 'object' ? item._id : item));
+    } else {
+      setWishlist([]);
     }
   }, [user]);
 
@@ -41,15 +46,6 @@ const Home = () => {
       setLoading(false);
     }
   };
-
-  const fetchWishlist = async () => {
-    try {
-        const res = await api.get('/auth/me');
-        setWishlist(res.data.data.wishlist.map(r => r._id));
-    } catch (error) {
-        console.error('Error fetching wishlist', error);
-    }
-  }
 
   const handleSearch = (e) => {
     e.preventDefault();
