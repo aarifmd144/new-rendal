@@ -1,0 +1,3 @@
+## 2025-05-15 - Multi-faceted Backend and Frontend Optimization
+**Learning:** Manual in-memory reduction of populated documents (e.g., calculating total earnings) is a significant performance bottleneck that should be offloaded to MongoDB aggregation pipelines. Sequential 'await' calls for independent counts also add unnecessary latency; 'Promise.all' is essential for parallelizing these.
+**Action:** Use MongoDB $lookup and $group for cross-collection calculations. Apply Mongoose .lean() to all read-only queries after verifying the frontend uses '_id' and doesn't rely on virtuals. Optimize initial state loading to avoid redundant 'me' or 'refresh' calls.
