@@ -30,4 +30,10 @@ const bookingSchema = new mongoose.Schema({
   },
 });
 
+// Indexes for optimized analytics and dashboard queries
+bookingSchema.index({ room: 1 });
+bookingSchema.index({ tenant: 1 });
+bookingSchema.index({ landlord: 1 });
+bookingSchema.index({ status: 1 });
+
 module.exports = mongoose.model('Booking', bookingSchema);
