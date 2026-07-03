@@ -46,4 +46,10 @@ const roomSchema = new mongoose.Schema({
   },
 });
 
+// Indexes for performance
+roomSchema.index({ isApproved: 1, createdAt: -1 });
+roomSchema.index({ price: 1 });
+roomSchema.index({ landlord: 1 });
+roomSchema.index({ location: 'text' });
+
 module.exports = mongoose.model('Room', roomSchema);
