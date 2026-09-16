@@ -72,13 +72,33 @@ exports.toggleRoomApproval = async (req, res) => {
 // @access  Private/Admin
 exports.getAnalytics = async (req, res) => {
   try {
-    const userCount = await User.countDocuments();
-    const roomCount = await Room.countDocuments();
-    const bookingCount = await Booking.countDocuments();
+    // Run independent queries concurrently with Promise.all and derive total earnings
+    // directly on the database via aggregation pipeline to avoid fetching populated documents into application memory
+    const [userCount, roomCount, bookingCount, earningsResult] = await Promise.all([
+      User.countDocuments(),
+      Room.countDocuments(),
+      Booking.countDocuments(),
+      Booking.aggregate([
+        { $match: { status: 'approved' } },
+        {
+          $lookup: {
+            from: 'rooms',
+            localField: 'room',
+            foreignField: '_id',
+            as: 'roomDoc',
+          },
+        },
+        { $unwind: '$roomDoc' },
+        {
+          $group: {
+            _id: null,
+            totalEarnings: { $sum: '$roomDoc.price' },
+          },
+        },
+      ]),
+    ]);
 
-    // Total earnings (simplified: sum of approved booking room prices)
-    const approvedBookings = await Booking.find({ status: 'approved' }).populate('room');
-    const totalEarnings = approvedBookings.reduce((acc, booking) => acc + (booking.room?.price || 0), 0);
+    const totalEarnings = earningsResult.length > 0 ? earningsResult[0].totalEarnings : 0;
 
     res.status(200).json({
       success: true,
@@ -86,8 +106,8 @@ exports.getAnalytics = async (req, res) => {
         users: userCount,
         rooms: roomCount,
         bookings: bookingCount,
-        earnings: totalEarnings
-      }
+        earnings: totalEarnings,
+      },
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
