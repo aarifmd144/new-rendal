@@ -7,7 +7,8 @@ const Booking = require('../models/Booking');
 // @access  Private/Admin
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.find({ role: { $ne: 'admin' } });
+    // Skip document hydration for read-only query
+    const users = await User.find({ role: { $ne: 'admin' } }).lean();
     res.status(200).json({ success: true, data: users });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -38,7 +39,8 @@ exports.toggleUserSuspension = async (req, res) => {
 // @access  Private/Admin
 exports.getAllRooms = async (req, res) => {
     try {
-      const rooms = await Room.find().populate('landlord', 'name');
+      // Skip document hydration for read-only query
+      const rooms = await Room.find().populate('landlord', 'name').lean();
       res.status(200).json({ success: true, data: rooms });
     } catch (error) {
       res.status(500).json({ success: false, message: error.message });
@@ -72,13 +74,34 @@ exports.toggleRoomApproval = async (req, res) => {
 // @access  Private/Admin
 exports.getAnalytics = async (req, res) => {
   try {
-    const userCount = await User.countDocuments();
-    const roomCount = await Room.countDocuments();
-    const bookingCount = await Booking.countDocuments();
+    // Run independent database count queries and aggregation concurrently using Promise.all
+    const [userCount, roomCount, bookingCount, earningsResult] = await Promise.all([
+      User.countDocuments(),
+      Room.countDocuments(),
+      Booking.countDocuments(),
+      // Aggregate total earnings directly in MongoDB via $lookup and $group
+      // to avoid fetching and populating large collections in application memory
+      Booking.aggregate([
+        { $match: { status: 'approved' } },
+        {
+          $lookup: {
+            from: 'rooms',
+            localField: 'room',
+            foreignField: '_id',
+            as: 'roomDoc'
+          }
+        },
+        { $unwind: '$roomDoc' },
+        {
+          $group: {
+            _id: null,
+            totalEarnings: { $sum: '$roomDoc.price' }
+          }
+        }
+      ])
+    ]);
 
-    // Total earnings (simplified: sum of approved booking room prices)
-    const approvedBookings = await Booking.find({ status: 'approved' }).populate('room');
-    const totalEarnings = approvedBookings.reduce((acc, booking) => acc + (booking.room?.price || 0), 0);
+    const totalEarnings = earningsResult[0]?.totalEarnings || 0;
 
     res.status(200).json({
       success: true,
